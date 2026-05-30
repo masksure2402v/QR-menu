@@ -1,7 +1,7 @@
 import React from 'react';
-import { ChefHat, ArrowLeft, RefreshCw, Trash2 } from 'lucide-react';
+import { ChefHat, ArrowLeft, RefreshCw, Trash2, LogOut } from 'lucide-react';
 
-export default function OwnerHeader({ onRefresh, onClearHistory, orderCount, restaurantName, restaurantId }) {
+export default function OwnerHeader({ onRefresh, onClearHistory, orderCount, restaurantName, restaurantId, onLogout, showLogout }) {
   const backUrl = restaurantId ? `#/r/${restaurantId}` : '#/';
   return (
     <header className="owner-header">
@@ -28,6 +28,11 @@ export default function OwnerHeader({ onRefresh, onClearHistory, orderCount, res
         <button className="owner-icon-btn danger" onClick={onClearHistory} aria-label="Clear all orders" title="Clear history">
           <Trash2 />
         </button>
+        {showLogout && (
+          <button className="owner-icon-btn" style={{ marginLeft: 6 }} onClick={onLogout} aria-label="Logout" title="Sign out of kitchen">
+            <LogOut />
+          </button>
+        )}
       </div>
     </header>
   );

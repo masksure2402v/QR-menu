@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag } from 'lucide-react';
+import { ShoppingBag, Sparkles, Key } from 'lucide-react';
 import { MENU_DATA } from './data/menuData';
-import { saveOrder, getRestaurantDetails } from './data/orderStore';
+import { saveOrder, getRestaurantDetails, getAllRestaurants } from './data/orderStore';
 import Header from './components/Header';
 import NotificationToast from './components/NotificationToast';
 import MenuGrid from './components/MenuGrid';
@@ -42,6 +42,52 @@ export default function App() {
 
   // Active Restaurant Metadata State
   const [restaurantInfo, setRestaurantInfo] = useState(null);
+  const [allRestaurants, setAllRestaurants] = useState([]);
+  const [platformsLoading, setPlatformsLoading] = useState(true);
+
+  // 1. STATE BINDINGS
+  const [cart, setCart] = useState(() => {
+    const stored = localStorage.getItem('gdo_cart_react');
+    if (stored) {
+      try {
+        return JSON.parse(stored);
+      } catch (e) {
+        return [];
+      }
+    }
+    return [];
+  });
+  
+  const [activeCategory, setActiveCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [customizerItem, setCustomizerItem] = useState(null);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [waiterCall, setWaiterCall] = useState(false);
+  const [placedOrder, setPlacedOrder] = useState(null);
+  const [cartBounce, setCartBounce] = useState(false);
+
+  // Sync cart list to LocalStorage
+  useEffect(() => {
+    localStorage.setItem('gdo_cart_react', JSON.stringify(cart));
+  }, [cart]);
+
+  // 0.1 Fetch all profiles on mount to determine platform initialization
+  useEffect(() => {
+    async function checkRestaurants() {
+      const list = await getAllRestaurants();
+      setAllRestaurants(list);
+      setPlatformsLoading(false);
+    }
+    checkRestaurants();
+  }, [route]);
+
+  // 0.2 Auto redirect root `/` or empty hash to the first active restaurant profile
+  useEffect(() => {
+    if (!platformsLoading && allRestaurants.length > 0 && (route === '' || route === '#/' || route === '#/owner')) {
+      const firstSlug = allRestaurants[0].id;
+      window.location.hash = `/r/${firstSlug}`;
+    }
+  }, [platformsLoading, allRestaurants, route]);
 
   // Fetch restaurant details on load or slug change
   useEffect(() => {
@@ -76,6 +122,47 @@ export default function App() {
     }
   }, [restaurantInfo, routeInfo.type]);
 
+  // A. Platform Loading Screen
+  if (platformsLoading) {
+    return (
+      <div className="admin-loading-screen">
+        <div className="loading-spinner"></div>
+        <p>Initializing Sabor Hub Platform...</p>
+      </div>
+    );
+  }
+
+  // B. Platform Setup Wizard (Database contains 0 restaurants)
+  if (allRestaurants.length === 0 && routeInfo.type !== 'admin') {
+    return (
+      <div className="super-admin-layout auth-portal-layout">
+        <div className="auth-portal-card" style={{ maxWidth: 480, textAlign: 'center' }}>
+          <div className="setup-banner-icon-ring" style={{ margin: '0 auto 1rem' }}>
+            <Sparkles style={{ width: 24, height: 24 }} />
+          </div>
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: '1.5rem', color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
+            Platform Node Offline
+          </h2>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '1.5rem', lineHeight: '1.5' }}>
+            Welcome to your QR-Menu SaaS platform! No active restaurant profiles are registered on this database node yet.
+          </p>
+          <div className="first-time-setup-banner" style={{ textAlign: 'left', margin: '0 0 1.5rem 0', padding: '1.2rem' }}>
+            <div className="setup-banner-details">
+              <h3 style={{ fontSize: '0.95rem' }}>Console Configuration Required</h3>
+              <p style={{ fontSize: '0.78rem', marginTop: '4px' }}>
+                Please access the platform operator portal to authenticate, register your master operator account, and publish your first restaurant profile to bring the menus online.
+              </p>
+            </div>
+          </div>
+          <a href="#/admin" className="submit-register-btn" style={{ textDecoration: 'none', margin: '0 auto' }}>
+            <Key style={{ width: 16, height: 16 }} />
+            <span>Launch Operator Console</span>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   // Render Super Admin Portal
   if (routeInfo.type === 'admin') {
     return <SuperAdminDashboard />;
@@ -85,32 +172,6 @@ export default function App() {
   if (routeInfo.type === 'owner') {
     return <OwnerDashboard restaurantId={routeInfo.slug} />;
   }
-  
-  // 1. STATE BINDINGS
-  const [cart, setCart] = useState(() => {
-    const stored = localStorage.getItem('gdo_cart_react');
-    if (stored) {
-      try {
-        return JSON.parse(stored);
-      } catch (e) {
-        return [];
-      }
-    }
-    return [];
-  });
-  
-  const [activeCategory, setActiveCategory] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [customizerItem, setCustomizerItem] = useState(null);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [waiterCall, setWaiterCall] = useState(false);
-  const [placedOrder, setPlacedOrder] = useState(null);
-  const [cartBounce, setCartBounce] = useState(false);
-
-  // Sync cart list to LocalStorage
-  useEffect(() => {
-    localStorage.setItem('gdo_cart_react', JSON.stringify(cart));
-  }, [cart]);
 
   // 2. STATE HANDLERS
   const handleCallWaiter = () => {
