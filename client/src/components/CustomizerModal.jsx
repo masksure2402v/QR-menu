@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Lock, Plus, Minus, Check } from 'lucide-react';
 
-export default function CustomizerModal({ item, onClose, onAdd }) {
+export default function CustomizerModal({ item, onClose, onAdd, tableNo, setTableNo }) {
   if (!item) return null;
 
   // 1. LOCAL STATE INITIALIZATION
@@ -103,7 +103,7 @@ export default function CustomizerModal({ item, onClose, onAdd }) {
           <div className="modal-header-info">
             <h2>{item.name}</h2>
             <div className="modal-item-pricing">
-              <span className="base-price">${basePrice.toFixed(2)}</span>
+              <span className="base-price">₹{basePrice.toFixed(2)}</span>
             </div>
             <p>{item.description}</p>
           </div>
@@ -179,7 +179,7 @@ export default function CustomizerModal({ item, onClose, onAdd }) {
                         </span>
                         <span className="checkbox-name">{extra.name}</span>
                       </div>
-                      <span className="checkbox-price">+${extra.price.toFixed(2)}</span>
+                      <span className="checkbox-price">+₹{extra.price.toFixed(2)}</span>
                     </div>
                   );
                 })}
@@ -212,11 +212,36 @@ export default function CustomizerModal({ item, onClose, onAdd }) {
             </div>
           )}
 
+          {/* SECTION: Table Number Dropdown */}
+          <div className="customizer-section">
+            <div className="section-title-wrapper">
+              <h3>Select Your Table</h3>
+              <span className="section-subtitle">Choose the table number for your order service</span>
+            </div>
+            <div className="dropdown-wrapper">
+              <select 
+                className="custom-dropdown" 
+                value={tableNo} 
+                onChange={(e) => setTableNo(e.target.value)}
+              >
+                {Array.from({ length: 20 }, (_, i) => {
+                  const num = String(i + 1).padStart(2, '0');
+                  const optionVal = `Table ${num}`;
+                  return (
+                    <option key={num} value={optionVal}>
+                      Table {num}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+          </div>
+
           {/* SECTION: Special Instructions Note */}
           <div className="customizer-section">
-            <div class="section-title-wrapper">
+            <div className="section-title-wrapper">
               <h3>Special Instructions</h3>
-              <span class="section-subtitle">Allergies? Dietary preferences? Let the chef know.</span>
+              <span className="section-subtitle">Allergies? Dietary preferences? Let the chef know.</span>
             </div>
             <textarea 
               rows="3" 
@@ -249,7 +274,7 @@ export default function CustomizerModal({ item, onClose, onAdd }) {
           </div>
           <button className="modal-add-btn" onClick={handleAddToCart}>
             <span className="btn-text">Add to Order</span>
-            <span className="btn-price">${totalPrice.toFixed(2)}</span>
+            <span className="btn-price">₹{totalPrice.toFixed(2)}</span>
           </button>
         </footer>
 

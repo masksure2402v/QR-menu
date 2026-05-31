@@ -7,6 +7,8 @@
 -- 1. Drop existing tables if they exist (clean setup)
 DROP TABLE IF EXISTS order_items CASCADE;
 DROP TABLE IF EXISTS orders CASCADE;
+DROP TABLE IF EXISTS menu_items CASCADE;
+DROP TABLE IF EXISTS categories CASCADE;
 DROP TABLE IF EXISTS restaurants CASCADE;
 
 -- 2. Create Restaurants Table
@@ -50,9 +52,34 @@ CREATE TABLE order_items (
     specialNotes TEXT
 );
 
+-- 4.5. Create Menu Items Table
+CREATE TABLE menu_items (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurantId TEXT REFERENCES restaurants(id) ON DELETE CASCADE NOT NULL,
+    name TEXT NOT NULL,
+    price NUMERIC(10, 2) NOT NULL,
+    category TEXT NOT NULL,
+    description TEXT,
+    image TEXT,
+    contents JSONB DEFAULT '[]'::jsonb,
+    extras JSONB DEFAULT '[]'::jsonb,
+    preferences JSONB DEFAULT 'null'::jsonb,
+    createdAt TIMESTAMPTZ DEFAULT now() NOT NULL
+);
+
+-- 4.6. Create Categories Table
+CREATE TABLE categories (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    restaurantid TEXT REFERENCES restaurants(id) ON DELETE CASCADE NOT NULL,
+    name TEXT NOT NULL,
+    createdat TIMESTAMPTZ DEFAULT now() NOT NULL
+);
+
 -- 5. Enable Row Level Security (RLS) - Optional/Disabled by default for full developer access
 -- If you want to enable public access for read/write without complex auth policies,
 -- you can run the following to make the tables completely open for development:
 ALTER TABLE restaurants DISABLE ROW LEVEL SECURITY;
 ALTER TABLE orders DISABLE ROW LEVEL SECURITY;
 ALTER TABLE order_items DISABLE ROW LEVEL SECURITY;
+ALTER TABLE menu_items DISABLE ROW LEVEL SECURITY;
+ALTER TABLE categories DISABLE ROW LEVEL SECURITY;

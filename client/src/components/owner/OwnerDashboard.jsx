@@ -6,12 +6,14 @@ import OwnerHeader from './OwnerHeader';
 import StatsCards from './StatsCards';
 import OrderCard from './OrderCard';
 import OrderHistoryTable from './OrderHistoryTable';
+import MenuManagement from './MenuManagement';
 
 export default function OwnerDashboard({ restaurantId = 'gusto-doro' }) {
   const [orders, setOrders] = useState([]);
   const [restaurantName, setRestaurantName] = useState("Gusto d'Oro");
   const [restaurantDetails, setRestaurantDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'menu'
 
   // Authentication State
   const [session, setSession] = useState(null);
@@ -282,40 +284,62 @@ export default function OwnerDashboard({ restaurantId = 'gusto-doro' }) {
       />
 
       <main className="owner-content">
-        {/* Stats */}
-        <StatsCards orders={orders} />
+        {/* Dashboard Tabs Switcher */}
+        <div className="owner-dashboard-tabs">
+          <button 
+            className={`dashboard-tab-btn ${activeTab === 'orders' ? 'active' : ''}`}
+            onClick={() => setActiveTab('orders')}
+          >
+            Orders Dashboard
+          </button>
+          <button 
+            className={`dashboard-tab-btn ${activeTab === 'menu' ? 'active' : ''}`}
+            onClick={() => setActiveTab('menu')}
+          >
+            Manage Menu Items
+          </button>
+        </div>
 
-        {/* Active / Live Orders */}
-        <section className="active-orders-section">
-          <h2 className="section-heading">
-            <Flame style={{ width: 20, height: 20 }} />
-            Live Orders
-            {hasActive && <span className="live-pulse-dot" />}
-          </h2>
+        {activeTab === 'orders' ? (
+          <>
+            {/* Stats */}
+            <StatsCards orders={orders} />
 
-          {hasActive ? (
-            <div className="orders-feed">
-              {activeOrders.map(order => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onStatusChange={refresh}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="no-active-orders">
-              <div className="no-orders-icon-ring">
-                <Flame />
-              </div>
-              <h3>All caught up!</h3>
-              <p>No active orders right now. New orders from diners will appear here in real-time.</p>
-            </div>
-          )}
-        </section>
+            {/* Active / Live Orders */}
+            <section className="active-orders-section">
+              <h2 className="section-heading">
+                <Flame style={{ width: 20, height: 20 }} />
+                Live Orders
+                {hasActive && <span className="live-pulse-dot" />}
+              </h2>
 
-        {/* Served / History */}
-        <OrderHistoryTable orders={orders} />
+              {hasActive ? (
+                <div className="orders-feed">
+                  {activeOrders.map(order => (
+                    <OrderCard
+                      key={order.id}
+                      order={order}
+                      onStatusChange={refresh}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="no-active-orders">
+                  <div className="no-orders-icon-ring">
+                    <Flame />
+                  </div>
+                  <h3>All caught up!</h3>
+                  <p>No active orders right now. New orders from diners will appear here in real-time.</p>
+                </div>
+              )}
+            </section>
+
+            {/* Served / History */}
+            <OrderHistoryTable orders={orders} />
+          </>
+        ) : (
+          <MenuManagement restaurantId={restaurantId} />
+        )}
       </main>
     </div>
   );

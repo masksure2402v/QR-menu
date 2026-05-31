@@ -4,17 +4,18 @@ import {
 } from 'lucide-react';
 import MenuCard from './MenuCard';
 
-const CATEGORIES = [
-  { id: 'all', name: 'All Menu', icon: Grid },
-  { id: 'appetizers', name: 'Appetizers', icon: Utensils },
-  { id: 'mains', name: 'Mains', icon: Beef },
-  { id: 'pizzas', name: 'Pizzas', icon: Pizza },
-  { id: 'desserts', name: 'Desserts', icon: Cake },
-  { id: 'drinks', name: 'Beverages', icon: GlassWater },
-];
+const getCategoryIcon = (name) => {
+  const lower = (name || '').toLowerCase();
+  if (lower.includes('pizza')) return Pizza;
+  if (lower.includes('drink') || lower.includes('beverage') || lower.includes('juice') || lower.includes('cocktail') || lower.includes('alcohol') || lower.includes('wine') || lower.includes('beer')) return GlassWater;
+  if (lower.includes('dessert') || lower.includes('cake') || lower.includes('sweet') || lower.includes('ice cream') || lower.includes('pastry')) return Cake;
+  if (lower.includes('meat') || lower.includes('beef') || lower.includes('steak') || lower.includes('chicken') || lower.includes('burger') || lower.includes('mains')) return Beef;
+  return Utensils; // fallback
+};
 
 export default function MenuGrid({ 
   items, 
+  categories = [],
   activeCategory, 
   setActiveCategory, 
   searchQuery, 
@@ -22,6 +23,32 @@ export default function MenuGrid({
   onCustomize 
 }) {
   
+  // Get active categories list (either passed from DB, or fallback to static list if empty)
+  const navCategories = React.useMemo(() => {
+    const allCategory = { id: 'all', name: 'All Menu', icon: Grid };
+    
+    if (categories && categories.length > 0) {
+      const dynamicCats = categories.map(cat => {
+        const catSlug = cat.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+        return {
+          id: catSlug,
+          name: cat.name,
+          icon: getCategoryIcon(cat.name)
+        };
+      });
+      return [allCategory, ...dynamicCats];
+    }
+    
+    return [
+      allCategory,
+      { id: 'appetizers', name: 'Appetizers', icon: Utensils },
+      { id: 'mains', name: 'Mains', icon: Beef },
+      { id: 'pizzas', name: 'Pizzas', icon: Pizza },
+      { id: 'desserts', name: 'Desserts', icon: Cake },
+      { id: 'drinks', name: 'Beverages', icon: GlassWater },
+    ];
+  }, [categories]);
+
   // Filter items dynamically
   const filteredItems = items.filter(item => {
     const matchesCategory = activeCategory === 'all' || item.category === activeCategory;
@@ -60,7 +87,7 @@ export default function MenuGrid({
       {/* Sticky Categories Bar */}
       <nav className="categories-nav-container">
         <div className="categories-nav">
-          {CATEGORIES.map(cat => {
+          {navCategories.map(cat => {
             const Icon = cat.icon;
             const isActive = activeCategory === cat.id;
             return (

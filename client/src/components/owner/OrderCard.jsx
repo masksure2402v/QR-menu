@@ -8,6 +8,10 @@ import { STATUS_PIPELINE, STATUS_META, updateOrderStatus } from '../../data/orde
 export default function OrderCard({ order, onStatusChange }) {
   const [expanded, setExpanded] = useState(false);
 
+  const hasTable = order.id && order.id.includes('Table');
+  const tablePart = hasTable ? order.id.split('|')[0].trim() : null;
+  const displayOrderId = hasTable ? order.id.split('|')[1].trim() : order.id;
+
   const statusInfo = STATUS_META[order.status] || STATUS_META.received;
   const currentIdx = STATUS_PIPELINE.indexOf(order.status);
   const canAdvance = currentIdx < STATUS_PIPELINE.length - 1;
@@ -37,7 +41,14 @@ export default function OrderCard({ order, onStatusChange }) {
       {/* Collapsed summary row */}
       <div className="order-card-summary" onClick={() => setExpanded(prev => !prev)}>
         <div className="order-card-left">
-          <span className="order-number">#{order.id}</span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <span className="order-number">#{displayOrderId}</span>
+            {tablePart && (
+              <span className="table-badge" style={{ marginTop: 0 }}>
+                {tablePart}
+              </span>
+            )}
+          </div>
           <span className="order-time">
             <Clock style={{ width: 12, height: 12 }} /> {timeStr}
           </span>
@@ -50,7 +61,7 @@ export default function OrderCard({ order, onStatusChange }) {
         </div>
 
         <div className="order-card-right">
-          <span className="order-total">${(order.grandTotal || 0).toFixed(2)}</span>
+          <span className="order-total">₹{(order.grandTotal || 0).toFixed(2)}</span>
           {expanded ? <ChevronUp /> : <ChevronDown />}
         </div>
       </div>
@@ -101,7 +112,7 @@ export default function OrderCard({ order, onStatusChange }) {
                     )}
                   </div>
                   <span className="order-item-price">
-                    ${(item.unitPrice * item.quantity).toFixed(2)}
+                    ₹{(item.unitPrice * item.quantity).toFixed(2)}
                   </span>
                 </div>
               );

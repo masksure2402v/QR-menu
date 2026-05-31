@@ -350,7 +350,7 @@ export default function SuperAdminDashboard() {
               <DollarSign style={{ width: 22, height: 22 }} />
             </div>
             <div className="metric-details">
-              <span className="metric-value">${totalRevenue.toFixed(2)}</span>
+               <span className="metric-value">₹{totalRevenue.toFixed(2)}</span>
               <span className="metric-label">Lifetime Revenue</span>
             </div>
           </div>
@@ -446,7 +446,7 @@ export default function SuperAdminDashboard() {
                 <div className="slug-preview-container">
                   <Globe style={{ width: 13, height: 13 }} />
                   <span>Live Dine-in URL: </span>
-                  <span className="preview-url">http://localhost:5173/#/r/{slugPreview}</span>
+                  <span className="preview-url">http://localhost:5173/{slugPreview}</span>
                 </div>
               )}
 
@@ -599,7 +599,7 @@ export default function SuperAdminDashboard() {
                       </div>
                       <div className="tenant-metrics-summary">
                         <div className="tenant-mini-stat">
-                          <span className="mini-stat-val">${(rest.stats?.totalRevenue || 0).toFixed(2)}</span>
+                           <span className="mini-stat-val">₹{(rest.stats?.totalRevenue || 0).toFixed(2)}</span>
                           <span className="mini-stat-lbl">Revenue</span>
                         </div>
                       </div>
@@ -632,7 +632,7 @@ export default function SuperAdminDashboard() {
                     {/* Action launcher buttons */}
                     <div className="tenant-action-launchers">
                       <a 
-                        href={`#/r/${rest.id}`} 
+                        href={`/${rest.id}`} 
                         className="launch-btn client-launch"
                         title="Open diner dining QR menu page"
                       >
@@ -640,7 +640,7 @@ export default function SuperAdminDashboard() {
                         <span>Dine-in Menu</span>
                       </a>
                       <a 
-                        href={`#/r/${rest.id}/owner`} 
+                        href={`/${rest.id}/owner`} 
                         className="launch-btn owner-launch"
                         title="Open kitchen orders dashboard panel"
                       >

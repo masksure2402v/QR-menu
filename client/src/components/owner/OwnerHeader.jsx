@@ -2,7 +2,7 @@ import React from 'react';
 import { ChefHat, ArrowLeft, RefreshCw, Trash2, LogOut } from 'lucide-react';
 
 export default function OwnerHeader({ onRefresh, onClearHistory, orderCount, restaurantName, restaurantId, onLogout, showLogout }) {
-  const backUrl = restaurantId ? `#/r/${restaurantId}` : '#/';
+  const backUrl = restaurantId ? `/${restaurantId}` : '/';
   return (
     <header className="owner-header">
       <div className="owner-header-left">

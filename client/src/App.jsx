@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { ShoppingBag, Sparkles, Key } from 'lucide-react';
-import { MENU_DATA } from './data/menuData';
-import { saveOrder, getRestaurantDetails, getAllRestaurants } from './data/orderStore';
-import Header from './components/Header';
+import { ShoppingBag, Sparkles, Key, UtensilsCrossed, BellRing } from 'lucide-react';
+import { saveOrder, getRestaurantDetails, getAllRestaurants, getMenuItems, getCategories } from './data/orderStore';
+
 import NotificationToast from './components/NotificationToast';
 import MenuGrid from './components/MenuGrid';
 import CustomizerModal from './components/CustomizerModal';
@@ -12,28 +11,47 @@ import OwnerDashboard from './components/owner/OwnerDashboard';
 import SuperAdminDashboard from './components/admin/SuperAdminDashboard';
 
 export default function App() {
-  // 0. HASH-BASED ROUTING WITH SEGMENT PARSING
-  const [route, setRoute] = useState(window.location.hash);
+  // 0. PATHNAME-BASED ROUTING WITH SEGMENT PARSING & SPA LINK INTERCEPTOR
+  const [route, setRoute] = useState(window.location.pathname);
+  const [menuItems, setMenuItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [menuLoading, setMenuItemsLoading] = useState(true);
 
   useEffect(() => {
-    const onHashChange = () => setRoute(window.location.hash);
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const onPopState = () => setRoute(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
+
+    // Global listener to intercept internal standard links and routing them as a SPA pushState
+    const handleLinkClick = (e) => {
+      const anchor = e.target.closest('a');
+      if (anchor && anchor.href && anchor.target !== '_blank') {
+        const url = new URL(anchor.href);
+        if (url.origin === window.location.origin) {
+          e.preventDefault();
+          window.history.pushState(null, '', url.pathname);
+          setRoute(url.pathname);
+        }
+      }
+    };
+    document.addEventListener('click', handleLinkClick);
+
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      document.removeEventListener('click', handleLinkClick);
+    };
   }, []);
 
   const getRouteInfo = () => {
-    if (route === '#/admin') {
+    if (route === '/admin') {
       return { type: 'admin' };
     }
-    const parts = route.split('/'); // e.g. ["#", "r", "gusto-doro"] or ["#", "r", "gusto-doro", "owner"]
-    if (parts[1] === 'r' && parts[2]) {
-      return {
-        type: parts[3] === 'owner' ? 'owner' : 'menu',
-        slug: parts[2]
-      };
-    }
-    if (route === '#/owner') {
-      return { type: 'owner', slug: 'gusto-doro' };
+    const parts = route.split('/').filter(Boolean); // e.g. ["vegan-cafe"] or ["vegan-cafe", "owner"]
+    if (parts.length > 0) {
+      const slug = parts[0];
+      if (parts[1] === 'owner') {
+        return { type: 'owner', slug };
+      }
+      return { type: 'menu', slug };
     }
     return { type: 'menu', slug: 'gusto-doro' };
   };
@@ -58,6 +76,7 @@ export default function App() {
     return [];
   });
   
+  const [tableNo, setTableNo] = useState('Table 04');
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [customizerItem, setCustomizerItem] = useState(null);
@@ -81,18 +100,20 @@ export default function App() {
     checkRestaurants();
   }, [route]);
 
-  // 0.2 Auto redirect root `/` or empty hash to the first active restaurant profile
+  // 0.2 Auto redirect root `/` or empty route to the first active restaurant profile
   useEffect(() => {
-    if (!platformsLoading && allRestaurants.length > 0 && (route === '' || route === '#/' || route === '#/owner')) {
+    if (!platformsLoading && allRestaurants.length > 0 && (route === '' || route === '/')) {
       const firstSlug = allRestaurants[0].id;
-      window.location.hash = `/r/${firstSlug}`;
+      window.history.replaceState(null, '', `/${firstSlug}`);
+      setRoute(`/${firstSlug}`);
     }
   }, [platformsLoading, allRestaurants, route]);
 
-  // Fetch restaurant details on load or slug change
+  // Fetch restaurant details and dynamic menu items on load or slug change
   useEffect(() => {
     if (routeInfo.type !== 'admin' && routeInfo.slug) {
       async function loadRestaurant() {
+        setMenuItemsLoading(true);
         const details = await getRestaurantDetails(routeInfo.slug);
         if (details) {
           setRestaurantInfo(details);
@@ -105,6 +126,16 @@ export default function App() {
             themeColor: '#d4af37'
           });
         }
+
+        // Fetch delicacies dynamically from database
+        const dbItems = await getMenuItems(routeInfo.slug);
+        setMenuItems(dbItems || []);
+
+        // Fetch custom categories dynamically from database
+        const dbCats = await getCategories(routeInfo.slug);
+        setCategories(dbCats || []);
+
+        setMenuItemsLoading(false);
       }
       loadRestaurant();
     }
@@ -154,7 +185,7 @@ export default function App() {
               </p>
             </div>
           </div>
-          <a href="#/admin" className="submit-register-btn" style={{ textDecoration: 'none', margin: '0 auto' }}>
+          <a href="/admin" className="submit-register-btn" style={{ textDecoration: 'none', margin: '0 auto' }}>
             <Key style={{ width: 16, height: 16 }} />
             <span>Launch Operator Console</span>
           </a>
@@ -253,7 +284,7 @@ export default function App() {
     if (cart.length === 0) return;
 
     // Build unique ticket summary specifics
-    const orderNumber = 'GDO-' + Math.floor(1000 + Math.random() * 9000);
+    const orderNumber = `${tableNo} | GDO-` + Math.floor(1000 + Math.random() * 9000);
     const subtotal = cart.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
     const grandTotal = subtotal + (subtotal * 0.10) + (subtotal * 0.05);
 
@@ -271,7 +302,8 @@ export default function App() {
       orderNumber,
       items: [...cart],
       grandTotal,
-      timestamp: `Today, ${strTime}`
+      timestamp: `Today, ${strTime}`,
+      tableNo
     };
 
     // Persist order to backend DB
@@ -299,27 +331,35 @@ export default function App() {
   return (
     <div className="app-container">
       
-      {/* 3.1 Luxury Navigation Header */}
-      <Header onCallWaiter={handleCallWaiter} restaurant={restaurantInfo} />
+      {/* 3.1 Luxury Brand Header */}
+      <header className="app-header">
+        <div className="header-left">
+          <span className="restaurant-logo">{restaurantInfo?.name || "Gusto d'Oro"}</span>
+        </div>
+      </header>
 
       {/* 3.2 Main Content Viewport */}
       <main className="app-content">
         
         {/* Welcome Section */}
         <section className="hero-section">
-          <h1>Experience Artisanal Dining</h1>
-          <p>Curated recipes crafted with organic ingredients. Select any item to customize its contents and place your order.</p>
+          <h1>{restaurantInfo?.name || "Vegan cafe"}</h1>
         </section>
 
-        {/* Menu Filtering Search Grid */}
-        <MenuGrid
-          items={MENU_DATA}
-          activeCategory={activeCategory}
-          setActiveCategory={setActiveCategory}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          onCustomize={handleCustomizeItem}
-        />
+        {/* Dynamic Menu Filtering Search Grid */}
+        {menuLoading ? (
+          <div className="loading-spinner" style={{ margin: '4rem auto' }}></div>
+        ) : (
+          <MenuGrid
+            items={menuItems}
+            categories={categories}
+            activeCategory={activeCategory}
+            setActiveCategory={setActiveCategory}
+            searchQuery={searchQuery}
+            setSearchQuery={setSearchQuery}
+            onCustomize={handleCustomizeItem}
+          />
+        )}
 
       </main>
 
@@ -339,7 +379,7 @@ export default function App() {
           </span>
           <span className="cart-btn-price-label">View Order</span>
           <span id="cart-total-badge" className="cart-total-badge">
-            ${grandTotalCartAmount.toFixed(2)}
+            ₹{grandTotalCartAmount.toFixed(2)}
           </span>
         </div>
       </button>
@@ -350,6 +390,8 @@ export default function App() {
           item={customizerItem}
           onClose={handleCloseCustomizer}
           onAdd={handleAddCustomizedToCart}
+          tableNo={tableNo}
+          setTableNo={setTableNo}
         />
       )}
 
@@ -357,6 +399,7 @@ export default function App() {
       {isCartOpen && (
         <CartDrawer
           cart={cart}
+          menuItems={menuItems}
           onClose={() => setIsCartOpen(false)}
           onAdjustQty={handleAdjustCartQty}
           onRemove={handleRemoveFromCart}
@@ -369,12 +412,13 @@ export default function App() {
       {placedOrder && (
         <OrderStatusModal
           receipt={placedOrder}
+          restaurantName={restaurantInfo?.name || "Gusto d'Oro"}
           onClose={handleCloseReceiptModal}
         />
       )}
 
       {/* 3.7 Waiter summons overlay notifications toast */}
-      <NotificationToast show={waiterCall} />
+      <NotificationToast show={waiterCall} tableNo={tableNo} />
 
     </div>
   );

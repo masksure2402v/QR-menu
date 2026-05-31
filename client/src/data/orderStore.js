@@ -260,7 +260,7 @@ export async function registerRestaurant(restaurantData) {
         address: restaurantData.address || '',
         phone: restaurantData.phone || '',
         email: restaurantData.email || '',
-        currency: restaurantData.currency || 'USD',
+        currency: restaurantData.currency || 'INR',
         createdat: new Date().toISOString(),
         owneremail: restaurantData.ownerEmail || ''
       })
@@ -272,6 +272,151 @@ export async function registerRestaurant(restaurantData) {
   } catch (error) {
     console.error('Error in registerRestaurant:', error);
     return { error: 'Failed to create restaurant profile.' };
+  }
+}
+
+/**
+ * Retrieve all custom menu items for a specific restaurant.
+ */
+export async function getMenuItems(restaurantId) {
+  try {
+    const { data, error } = await supabase
+      .from('menu_items')
+      .select('*')
+      .eq('restaurantid', restaurantId)
+      .order('createdat', { ascending: true });
+
+    if (error) throw error;
+    
+    // Ensure nested fields are mapped cleanly
+    return (data || []).map(item => ({
+      id: item.id,
+      restaurantId: item.restaurantId || item.restaurantid,
+      name: item.name,
+      price: parseFloat(item.price),
+      category: item.category,
+      description: item.description,
+      image: item.image,
+      contents: item.contents || [],
+      extras: item.extras || [],
+      preferences: item.preferences || null,
+      createdAt: item.createdAt || item.createdat
+    }));
+  } catch (error) {
+    console.error('Error in getMenuItems:', error);
+    return [];
+  }
+}
+
+/**
+ * Register a new menu delicacy item for a restaurant.
+ */
+export async function addMenuItem(itemData) {
+  try {
+    const { data, error } = await supabase
+      .from('menu_items')
+      .insert({
+        restaurantid: itemData.restaurantId,
+        name: itemData.name,
+        price: itemData.price,
+        category: itemData.category,
+        description: itemData.description || '',
+        image: itemData.image || '',
+        contents: itemData.contents || [],
+        extras: itemData.extras || [],
+        preferences: itemData.preferences || null
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error in addMenuItem:', error);
+    return { error: 'Failed to add menu delicacy.' };
+  }
+}
+
+/**
+ * Delete a menu delicacy from the restaurant.
+ */
+export async function deleteMenuItem(itemId) {
+  try {
+    const { error } = await supabase
+      .from('menu_items')
+      .delete()
+      .eq('id', itemId);
+
+    if (error) throw error;
+    return { success: true };
+  } catch (error) {
+    console.error('Error in deleteMenuItem:', error);
+    return null;
+  }
+}
+
+/**
+ * Retrieve all custom categories for a specific restaurant.
+ */
+export async function getCategories(restaurantId) {
+  try {
+    const { data, error } = await supabase
+      .from('categories')
+      .select('*')
+      .eq('restaurantid', restaurantId)
+      .order('createdat', { ascending: true });
+
+    if (error) throw error;
+    
+    return (data || []).map(cat => ({
+      id: cat.id,
+      restaurantId: cat.restaurantid || cat.restaurantId,
+      name: cat.name,
+      createdAt: cat.createdat || cat.createdAt
+    }));
+  } catch (error) {
+    console.error('Error in getCategories:', error);
+    return [];
+  }
+}
+
+/**
+ * Register a new dynamic category for a restaurant.
+ */
+export async function addCategory(categoryData) {
+  try {
+    const { data, error } = await supabase
+      .from('categories')
+      .insert({
+        restaurantid: categoryData.restaurantId,
+        name: categoryData.name
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  } catch (error) {
+    console.error('Error in addCategory:', error);
+    return { error: 'Failed to add category.' };
+  }
+}
+
+/**
+ * Delete a category from a restaurant.
+ */
+export async function deleteCategory(categoryId) {
+  try {
+    const { error } = await supabase
+      .from('categories')
+      .delete()
+      .eq('id', categoryId);
+
+    if (error) throw error;
+    return { success: true };
+  } catch (error) {
+    console.error('Error in deleteCategory:', error);
+    return null;
   }
 }
 

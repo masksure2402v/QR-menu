@@ -1,12 +1,10 @@
 import React from 'react';
-import { ShoppingBag, DollarSign, TrendingUp, Clock } from 'lucide-react';
+import { ShoppingBag, Clock } from 'lucide-react';
 
 export default function StatsCards({ orders }) {
   const today = new Date().toDateString();
 
   const todayOrders   = orders.filter(o => new Date(o.placedAt).toDateString() === today);
-  const totalRevenue  = todayOrders.reduce((s, o) => s + (o.grandTotal || 0), 0);
-  const avgValue      = todayOrders.length ? totalRevenue / todayOrders.length : 0;
   const activeOrders  = todayOrders.filter(o => o.status !== 'served').length;
 
   const stats = [
@@ -16,20 +14,6 @@ export default function StatsCards({ orders }) {
       label: 'Orders Today',
       value: todayOrders.length,
       accent: 'stat-blue',
-    },
-    {
-      id: 'revenue',
-      icon: DollarSign,
-      label: 'Revenue',
-      value: `$${totalRevenue.toFixed(2)}`,
-      accent: 'stat-gold',
-    },
-    {
-      id: 'avg-value',
-      icon: TrendingUp,
-      label: 'Avg. Order',
-      value: `$${avgValue.toFixed(2)}`,
-      accent: 'stat-emerald',
     },
     {
       id: 'active',

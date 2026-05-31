@@ -45,12 +45,24 @@ export default function OrderHistoryTable({ orders }) {
                 minute: '2-digit',
               });
               const itemCount = order.items.reduce((s, i) => s + i.quantity, 0);
+              const hasTable = order.id && order.id.includes('Table');
+              const tablePart = hasTable ? order.id.split('|')[0].trim() : null;
+              const displayOrderId = hasTable ? order.id.split('|')[1].trim() : order.id;
               return (
                 <tr key={order.id}>
-                  <td className="history-order-id">#{order.id}</td>
+                  <td className="history-order-id">
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span>#{displayOrderId}</span>
+                      {tablePart && (
+                        <span style={{ fontSize: '0.7rem', color: 'var(--gold-primary)', fontWeight: '500' }}>
+                          {tablePart}
+                        </span>
+                      )}
+                    </div>
+                  </td>
                   <td>{time}</td>
                   <td>{itemCount} item{itemCount !== 1 ? 's' : ''}</td>
-                  <td className="history-total">${(order.grandTotal || 0).toFixed(2)}</td>
+                  <td className="history-total">₹{(order.grandTotal || 0).toFixed(2)}</td>
                   <td>
                     <span className="order-status-badge status-served">Served</span>
                   </td>

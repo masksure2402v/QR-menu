@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
 import { ArrowLeft, ChefHat, Trash2, Minus, Plus, MessageSquare } from 'lucide-react';
-import { MENU_DATA } from '../data/menuData';
 
 export default function CartDrawer({ 
   cart, 
+  menuItems = [],
   onClose, 
   onAdjustQty, 
   onRemove, 
@@ -60,7 +60,7 @@ export default function CartDrawer({
             /* CART LISTINGS */
             cart.map(item => {
               // Look up original item configuration to fetch default ingredient names
-              const originalItem = MENU_DATA.find(i => i.id === item.menuItemId);
+              const originalItem = menuItems.find(i => i.id === item.menuItemId);
 
               return (
                 <div key={item.id} className="cart-item-card">
@@ -69,7 +69,7 @@ export default function CartDrawer({
                     <div className="cart-item-title-row">
                       <h4>{item.name}</h4>
                       <span className="cart-item-price">
-                        ${(item.unitPrice * item.quantity).toFixed(2)}
+                        ₹{(item.unitPrice * item.quantity).toFixed(2)}
                       </span>
                     </div>
 
@@ -93,7 +93,7 @@ export default function CartDrawer({
                       {/* Selected extras */}
                       {item.selectedExtras.map(extra => (
                         <div key={extra.id}>
-                          • <span style={{ color: '#D4AF37' }}>+ {extra.name}</span> (+${extra.price.toFixed(2)})
+                          • <span style={{ color: '#D4AF37' }}>+ {extra.name}</span> (+₹{extra.price.toFixed(2)})
                         </div>
                       ))}
 
@@ -147,20 +147,12 @@ export default function CartDrawer({
             <div className="price-breakdown">
               <div className="breakdown-row">
                 <span>Items Subtotal</span>
-                <span>${subtotal.toFixed(2)}</span>
-              </div>
-              <div className="breakdown-row">
-                <span>Local Taxes & VAT (10%)</span>
-                <span>${taxValue.toFixed(2)}</span>
-              </div>
-              <div className="breakdown-row">
-                <span>Standard Service Charge (5%)</span>
-                <span>${serviceValue.toFixed(2)}</span>
+                <span>₹{subtotal.toFixed(2)}</span>
               </div>
               <hr className="breakdown-divider" />
               <div className="breakdown-row total-row">
                 <span>Grand Total</span>
-                <span>${grandTotal.toFixed(2)}</span>
+                <span>₹{grandTotal.toFixed(2)}</span>
               </div>
             </div>
             <button className="place-order-btn" onClick={onCheckout}>
